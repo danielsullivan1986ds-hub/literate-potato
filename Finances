@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finances App</title>
+<style>
+:root{--bg:#0f172a;--card:#111827;--line:#334155;--accent:#38bdf8;--text:#e5e7eb;--muted:#94a3b8}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text)}
+.wrap{max-width:1200px;margin:0 auto;padding:20px} .nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+button{background:#1e293b;border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer}
+.active{background:var(--accent);color:#00111f;font-weight:700} .card{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:18px;padding:18px}
+.hidden{display:none} h1,h2,h3{margin:0 0 10px} .muted{color:var(--muted)} .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:#0b1220;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px} .stat{padding:14px;border:1px solid var(--line);border-radius:14px;background:#0b1220} .stat .v{font-size:1.4rem;font-weight:800;margin-top:6px}
+.split{display:grid;grid-template-columns:1.4fr 1fr;gap:16px} table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:middle} th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#bfdbfe}
+input{width:100%;background:#0b1220;border:1px solid var(--line);color:var(--text);padding:9px 10px;border-radius:10px} input[type=checkbox]{width:18px;height:18px} .right{text-align:right}
+@media (max-width:900px){
+  .grid,.split{grid-template-columns:1fr}
+  .wrap{padding:12px}
+  .card{padding:14px;border-radius:14px}
+  .nav{gap:8px}
+  .nav button{padding:9px 12px}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  th,td{padding:8px 6px;font-size:14px}
+  input{padding:8px 9px;font-size:16px}
+  .stat .v{font-size:1.2rem}
+  h1{font-size:1.5rem}
+  h2{font-size:1.2rem}
+  h3{font-size:1.05rem}
+  #bill .split{grid-template-columns:1fr}
+  #bill table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #bill td,#bill th{white-space:nowrap}
+  #bill input{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <button class="active" data-page="home">Home</button>
+    <button data-page="monthly">Monthly finances</button>
+    <button data-page="bill">Bill splitter</button>
+  </div>
+
+  <section id="home" class="card page">
+    <h1>Finances App</h1>
+    <p class="muted">Single-file browser app with editable values and live totals in pounds.</p>
+    <div class="nav" style="margin-top:16px">
+      <button data-goto="monthly">Open monthly finances</button>
+      <button data-goto="bill">Open bill splitter</button>
+    </div>
+  </section>
+
+  <section id="monthly" class="card page hidden">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div><h2>Monthly finances</h2><div class="muted">First 3 sheets combined.</div></div><span class="pill">All amounts in £</span>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><div class="muted">Money already left</div><div class="v" id="m_in_total">£0.00</div></div>
+      <div class="stat"><div class="muted">Money to come out</div><div class="v" id="m_out_total">£0.00</div></div>
+      <div class="stat"><div class="muted">Current balance</div><div class="v" id="current_balance">£0.00</div></div>
+      <div class="stat"><div class="muted">Balance after all expenses</div><div class="v" id="after_balance">£0.00</div></div>
+    </div>
+    <div class="split" style="margin-top:16px">
+      <div class="card" style="background:#0b1220"><h3>Money in</h3><table><thead><tr><th>Source</th><th class="right">Amount</th></tr></thead><tbody id="money_in_body"></tbody><tfoot><tr><th>Total</th><th class="right" id="money_in_sum">£0.00</th></tr></tfoot></table></div>
+      <div class="card" style="background:#0b1220"><h3>Money out</h3><table><thead><tr><th>Paid?</th><th class="right">Amount</th><th>Destination</th></tr></thead><tbody id="money_out_body"></tbody><tfoot><tr><th>Total</th><th class="right" id="money_out_sum">£0.00</th><th></th></tr></tfoot></table></div>
+    </div>
+  </section>
+
+  <section id="bill" class="card page hidden">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div><h2>Bill splitter</h2><div class="muted">Weekly rent feeds the rent row using the spreadsheet logic.</div></div><span class="pill">Amounts in £</span>
+    </div>
+    
+    <div class="card" style="background:#0b1220;margin-top:16px">
+      <table>
+        <thead><tr><th>Category</th><th class="right">Value</th></tr></thead>
+        <tbody>
+          <tr><td>Weekly rent</td><td class="right"><input id="weekly_rent_input" value="118" inputmode="decimal"></td></tr>
+          <tr><td>Total Bills (incl. Rent)</td><td class="right" id="bill_total">£0.00</td></tr>
+          <tr><td>Dan</td><td class="right" id="dan_split_value">£0.00</td></tr>
+          <tr><td>Paige</td><td class="right" id="paige_split_value">£0.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="background:#0b1220;margin-top:16px">
+      <table>
+        <thead><tr><th class="right">Amount</th><th>Bill</th><th></th></tr></thead>
+        <tbody id="bill_body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const moneyIn = [{source:'',amount:''}];
+const moneyOut = [{paid:false,amount:584,dest:'Bills'},{paid:false,amount:200,dest:'Spending'},{paid:false,amount:25,dest:'Premium bonds'},{paid:false,amount:200,dest:'Joint savings'},{paid:false,amount:60,dest:'petrol'},{paid:false,amount:60,dest:'petrol'},{paid:false,amount:75,dest:'Food'},{paid:false,amount:75,dest:'Food'},{paid:false,amount:11,dest:'specsavers'},{paid:false,amount:13.49,dest:'ps+'},{paid:false,amount:11.45,dest:'perscription'},{paid:false,amount:54.24,dest:'car'}];
+const bills = [{amount:182.22,bill:'c tax'},{amount:34.97,bill:'internet'},{amount:110,bill:'british gas'},{amount:50,bill:'water'},{amount:12.99,bill:'netflix'},{amount:27.76,bill:'dan phone'},{amount:58.54,bill:'insurance'},{amount:9.25,bill:'h insurance'},{amount:18.34,bill:'catinsurance'},{amount:19.99,bill:'spotify'},{amount:36.99,bill:'Paige phone'},{amount:11.49,bill:'phone insurance'},{amount:33,bill:'cat food'},{amount:33.98,bill:'Cat health'}];
+const fmt=n=>'£'+(Number(n)||0).toFixed(2), num=v=>v===''||v==null?0:Number(v);
+const show=p=>{document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));};
+const STORAGE_KEY = 'finances_app_state_v1';
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify({moneyIn, moneyOut, bills, weeklyRent: document.getElementById('weekly_rent_input')?.value||'118'})); }
+function loadState(){ try{ const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'); if(!s) return; if(Array.isArray(s.moneyIn)) moneyIn.splice(0,moneyIn.length,...s.moneyIn); if(Array.isArray(s.moneyOut)) moneyOut.splice(0,moneyOut.length,...s.moneyOut); if(Array.isArray(s.bills)) bills.splice(0,bills.length,...s.bills); window._weeklyRent = s.weeklyRent ?? '118'; }catch(e){} }
+function renderMoneyIn(){const t=document.getElementById('money_in_body');t.innerHTML='';moneyIn.map((r,i)=>({r,i})).forEach(({r,i})=>{t.insertAdjacentHTML('beforeend','<tr><td><input value="'+r.source+'" data-set="moneyIn" data-i="'+i+'" data-k="source"></td><td class="right"><input value="'+r.amount+'" data-set="moneyIn" data-i="'+i+'" data-k="amount" inputmode="decimal"></td><td><button class="danger" data-del="moneyIn" data-i="'+i+'">Delete</button></td></tr>');});t.insertAdjacentHTML('beforeend','<tr><td><button data-add="moneyIn">+ Add entry</button></td><td></td><td></td></tr>');}
+function renderMoneyOut(){const t=document.getElementById('money_out_body');t.innerHTML='';moneyOut.map((r,i)=>({r,i})).filter(x=>x.r.paid||x.r.amount!==''||x.r.dest).forEach(({r,i})=>{t.insertAdjacentHTML('beforeend','<tr><td><input type="checkbox" '+(r.paid?'checked':'')+' data-set="moneyOut" data-i="'+i+'" data-k="paid"></td><td class="right"><input value="'+r.amount+'" data-set="moneyOut" data-i="'+i+'" data-k="amount" inputmode="decimal"></td><td><input value="'+r.dest+'" data-set="moneyOut" data-i="'+i+'" data-k="dest"></td><td><button class="danger" data-del="moneyOut" data-i="'+i+'">Delete</button></td></tr>');});t.insertAdjacentHTML('beforeend','<tr><td><button data-add="moneyOut">+ Add entry</button></td><td></td><td></td><td></td></tr>');}
+function renderBills(){const t=document.getElementById('bill_body');t.innerHTML='';const rows=bills.map((r,i)=>({r,i})).filter(x=>x.r.amount!==''||x.r.bill);rows.forEach(({r,i})=>{t.insertAdjacentHTML('beforeend','<tr><td class="right"><input value="'+r.amount+'" data-set="bills" data-i="'+i+'" data-k="amount" inputmode="decimal"></td><td><input value="'+r.bill+'" data-set="bills" data-i="'+i+'" data-k="bill"></td><td><button class="danger" data-del="bills" data-i="'+i+'">Delete</button></td></tr>');});t.insertAdjacentHTML('beforeend','<tr><td><button data-add="bills">+ Add item</button></td><td></td><td></td></tr>');}
+function calc(){
+  const mi = moneyIn.reduce((s,r) => s + num(r.amount), 0), 
+        mo = moneyOut.reduce((s,r) => s + num(r.amount), 0), 
+        wr = num(document.getElementById('weekly_rent_input')?.value || 118), 
+        rent = (wr * 52) / 12, 
+        billsSum = bills.reduce((s,r) => s + num(r.amount), 0),
+        totalValue = billsSum + rent,
+        dan = Math.ceil((totalValue / 2) - 14.50),
+        paige = Math.ceil(totalValue - ((totalValue / 2) - 14.50));
+
+  document.getElementById('m_in_total').textContent = fmt(mi);
+  document.getElementById('m_out_total').textContent = fmt(mo);
+  document.getElementById('current_balance').textContent = fmt(mi);
+  document.getElementById('after_balance').textContent = fmt(mi - mo);
+  document.getElementById('money_in_sum').textContent = fmt(mi);
+  document.getElementById('money_out_sum').textContent = fmt(mo);
+  document.getElementById('bill_total').textContent = fmt(totalValue);
+  document.getElementById('dan_split_value').textContent = fmt(dan);
+  document.getElementById('paige_split_value').textContent = fmt(paige);
+  renderBills();
+}
+document.body.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.id==='weekly_rent_input'){calc();saveState();return} 
+    if(!t.dataset.k)return;
+    const i=+t.dataset.i,k=t.dataset.k;
+    if(t.closest('#money_in_body')) moneyIn[i][k]=t.value;
+    else if(t.closest('#money_out_body')) moneyOut[i][k]=k==='paid'?t.checked:t.value;
+    else if(t.closest('#bill_body')) bills[i][k]=t.value;
+    calc();saveState();
+});
+document.body.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.id==='weekly_rent_input'){calc();saveState();return} 
+    if(!t.dataset.k)return;
+    const i=+t.dataset.i,k=t.dataset.k;
+    if(t.closest('#money_out_body')) moneyOut[i][k]=k==='paid'?t.checked:t.value;
+    else if(t.closest('#bill_body')) bills[i][k]=t.value;
+    calc();saveState();
+});
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>show(b.dataset.goto));
+const dangerStyle = document.createElement('style');
+dangerStyle.textContent='.danger{background:#7f1d1d;border:1px solid #ef4444;color:#fff}';
+document.head.appendChild(dangerStyle);
+function bindDynamic(){
+  document.body.addEventListener('click',e=>{
+    const add=e.target.dataset.add, del=e.target.dataset.del;
+    if(add==='moneyIn'){moneyIn.push({source:'',amount:''}); renderMoneyIn(); calc(); saveState();}
+    if(add==='moneyOut'){moneyOut.push({paid:false,amount:'',dest:''}); renderMoneyOut(); calc(); saveState();}
+    if(add==='bills'){bills.push({amount:'',bill:''}); renderBills(); calc(); saveState();}
+    if(del==='moneyIn'){moneyIn.splice(+e.target.dataset.i,1); if(!moneyIn.length) moneyIn.push({source:'',amount:''}); renderMoneyIn(); calc(); saveState();}
+    if(del==='moneyOut'){moneyOut.splice(+e.target.dataset.i,1); if(!moneyOut.length) moneyOut.push({paid:false,amount:'',dest:''}); renderMoneyOut(); calc(); saveState();}
+    if(del==='bills'){bills.splice(+e.target.dataset.i,1); if(!bills.length) bills.push({amount:'',bill:''}); renderBills(); calc(); saveState();}
+  });
+}
+loadState(); renderMoneyIn();renderMoneyOut();renderBills();bindDynamic();document.getElementById('weekly_rent_input').value=window._weeklyRent||'118';calc();
+</script>
+</body>
+</html>
